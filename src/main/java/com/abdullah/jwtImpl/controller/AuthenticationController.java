@@ -44,11 +44,12 @@ public class AuthenticationController {
     private final AuthenticationService authenticationService;
 
     @PostMapping("signup")
-    @Operation(summary = "Register user", description = "Creates a new user account with role (ADMIN, ASSISTANT, TEACHER, STUDENT). Defaults to STUDENT if omitted.")
+    @Operation(summary = "Register user", description = "Creates a new user account with role (ADMIN, MANAGER, EMPLOYEE). Defaults to EMPLOYEE if omitted.")
     public ResponseEntity<@NonNull ResponseDto<AuthenticationResponse>> signUp(
             @RequestBody @Valid SignUpRequest request
     ) {
-        Role role = request.getRole() != null ? request.getRole() : Role.STUDENT;
+
+        Role role = request.getRole() != null ? request.getRole() : Role.EMPLOYEE;
         TokenResponse tokenResponse = authenticationService
                 .signUp(request.getEmail(),
                         request.getPassword(),

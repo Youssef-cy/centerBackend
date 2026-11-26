@@ -51,41 +51,28 @@ public class RoleDemoController {
         );
     }
 
-    @GetMapping("/teacher/dashboard")
-    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
-    @Operation(summary = "Teacher Dashboard", description = "Accessible by TEACHER and ADMIN roles", security = @SecurityRequirement(name = "BearerAuth"))
-    public ResponseEntity<ResponseDto<Map<String, Object>>> teacherDashboard() {
+    @GetMapping({"/manager/dashboard", "/manger/dashboard"})
+    @PreAuthorize("hasAnyRole('MANAGER', 'MANGER', 'ADMIN')")
+    @Operation(summary = "Manager Dashboard", description = "Accessible by MANAGER and ADMIN roles", security = @SecurityRequirement(name = "BearerAuth"))
+    public ResponseEntity<ResponseDto<Map<String, Object>>> managerDashboard() {
         return ResponseEntity.ok(
                 ResponseDto.<Map<String, Object>>builder()
                         .status(HttpStatus.OK.value())
-                        .message("Teacher access granted")
-                        .data(buildUserContextResponse("Welcome to the Teacher Dashboard"))
+                        .message("Manager access granted")
+                        .data(buildUserContextResponse("Welcome to the Manager Dashboard"))
                         .build()
         );
     }
 
-    @GetMapping("/assistant/dashboard")
-    @PreAuthorize("hasAnyRole('ASSISTANT', 'ASSESTANT', 'ADMIN')")
-    @Operation(summary = "Assistant Dashboard", description = "Accessible by ASSISTANT and ADMIN roles", security = @SecurityRequirement(name = "BearerAuth"))
-    public ResponseEntity<ResponseDto<Map<String, Object>>> assistantDashboard() {
+    @GetMapping("/employee/dashboard")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'MANGER', 'ADMIN')")
+    @Operation(summary = "Employee Dashboard", description = "Accessible by EMPLOYEE, MANAGER, and ADMIN roles", security = @SecurityRequirement(name = "BearerAuth"))
+    public ResponseEntity<ResponseDto<Map<String, Object>>> employeeDashboard() {
         return ResponseEntity.ok(
                 ResponseDto.<Map<String, Object>>builder()
                         .status(HttpStatus.OK.value())
-                        .message("Assistant access granted")
-                        .data(buildUserContextResponse("Welcome to the Assistant Dashboard"))
-                        .build()
-        );
-    }
-
-    @GetMapping("/student/dashboard")
-    @PreAuthorize("hasAnyRole('STUDENT', 'ADMIN')")
-    @Operation(summary = "Student Dashboard", description = "Accessible by STUDENT and ADMIN roles", security = @SecurityRequirement(name = "BearerAuth"))
-    public ResponseEntity<ResponseDto<Map<String, Object>>> studentDashboard() {
-        return ResponseEntity.ok(
-                ResponseDto.<Map<String, Object>>builder()
-                        .status(HttpStatus.OK.value())
-                        .message("Student access granted")
-                        .data(buildUserContextResponse("Welcome to the Student Dashboard"))
+                        .message("Employee access granted")
+                        .data(buildUserContextResponse("Welcome to the Employee Dashboard"))
                         .build()
         );
     }
@@ -130,41 +117,28 @@ public class RoleDemoController {
         );
     }
 
-    @GetMapping("/demo/teacher-only")
-    @PreAuthorize("hasRole('TEACHER')")
-    @Operation(summary = "Strictly Teacher Only", description = "Method-level security: only TEACHER role allowed", security = @SecurityRequirement(name = "BearerAuth"))
-    public ResponseEntity<ResponseDto<Map<String, Object>>> teacherOnly() {
+    @GetMapping({"/demo/manager-only", "/demo/manger-only"})
+    @PreAuthorize("hasAnyRole('MANAGER', 'MANGER')")
+    @Operation(summary = "Strictly Manager Only", description = "Method-level security: only MANAGER role allowed", security = @SecurityRequirement(name = "BearerAuth"))
+    public ResponseEntity<ResponseDto<Map<String, Object>>> managerOnly() {
         return ResponseEntity.ok(
                 ResponseDto.<Map<String, Object>>builder()
                         .status(HttpStatus.OK.value())
-                        .message("Strictly Teacher content")
-                        .data(buildUserContextResponse("Privileged Teacher operation completed"))
+                        .message("Strictly Manager content")
+                        .data(buildUserContextResponse("Privileged Manager operation completed"))
                         .build()
         );
     }
 
-    @GetMapping("/demo/assistant-only")
-    @PreAuthorize("hasAnyRole('ASSISTANT', 'ASSESTANT')")
-    @Operation(summary = "Strictly Assistant Only", description = "Method-level security: only ASSISTANT role allowed", security = @SecurityRequirement(name = "BearerAuth"))
-    public ResponseEntity<ResponseDto<Map<String, Object>>> assistantOnly() {
+    @GetMapping("/demo/employee-only")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    @Operation(summary = "Strictly Employee Only", description = "Method-level security: only EMPLOYEE role allowed", security = @SecurityRequirement(name = "BearerAuth"))
+    public ResponseEntity<ResponseDto<Map<String, Object>>> employeeOnly() {
         return ResponseEntity.ok(
                 ResponseDto.<Map<String, Object>>builder()
                         .status(HttpStatus.OK.value())
-                        .message("Strictly Assistant content")
-                        .data(buildUserContextResponse("Privileged Assistant operation completed"))
-                        .build()
-        );
-    }
-
-    @GetMapping("/demo/student-only")
-    @PreAuthorize("hasRole('STUDENT')")
-    @Operation(summary = "Strictly Student Only", description = "Method-level security: only STUDENT role allowed", security = @SecurityRequirement(name = "BearerAuth"))
-    public ResponseEntity<ResponseDto<Map<String, Object>>> studentOnly() {
-        return ResponseEntity.ok(
-                ResponseDto.<Map<String, Object>>builder()
-                        .status(HttpStatus.OK.value())
-                        .message("Strictly Student content")
-                        .data(buildUserContextResponse("Privileged Student operation completed"))
+                        .message("Strictly Employee content")
+                        .data(buildUserContextResponse("Privileged Employee operation completed"))
                         .build()
         );
     }

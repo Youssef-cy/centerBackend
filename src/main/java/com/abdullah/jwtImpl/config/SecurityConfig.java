@@ -60,9 +60,8 @@ public class SecurityConfig {
                         ).permitAll()
                         // Role-based authorization via requestMatchers
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/teacher/**").hasAnyRole("TEACHER", "ADMIN")
-                        .requestMatchers("/api/v1/assistant/**").hasAnyRole("ASSISTANT", "ASSESTANT", "ADMIN")
-                        .requestMatchers("/api/v1/student/**").hasAnyRole("STUDENT", "ADMIN")
+                        .requestMatchers("/api/v1/manager/**", "/api/v1/manger/**").hasAnyRole("MANAGER", "MANGER", "ADMIN")
+                        .requestMatchers("/api/v1/employee/**").hasAnyRole("EMPLOYEE", "MANAGER", "MANGER", "ADMIN")
                         // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )

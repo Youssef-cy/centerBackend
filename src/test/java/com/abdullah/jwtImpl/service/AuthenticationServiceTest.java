@@ -2,7 +2,9 @@ package com.abdullah.jwtImpl.service;
 
 import com.abdullah.jwtImpl.dto.response.TokenResponse;
 import com.abdullah.jwtImpl.entity.Role;
+import com.abdullah.jwtImpl.entity.RoleEntity;
 import com.abdullah.jwtImpl.entity.User;
+import com.abdullah.jwtImpl.repository.RoleRepository;
 import com.abdullah.jwtImpl.repository.UserRepository;
 import com.abdullah.jwtImpl.service.impl.AuthenticationServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +34,9 @@ class AuthenticationServiceTest {
     private UserRepository userRepository;
 
     @Mock
+    private RoleRepository roleRepository;
+
+    @Mock
     private JwtService jwtService;
 
     @Mock
@@ -56,13 +61,15 @@ class AuthenticationServiceTest {
     @Test
     @DisplayName("SignUp with explicit role saves user with specified role")
     void testSignUpWithExplicitRole() {
-        String email = "teacher@school.com";
+        String email = "manager@company.com";
         String password = "securePassword123";
-        String name = "Teacher Name";
-        Role role = Role.TEACHER;
+        String name = "Manager Name";
+        Role role = Role.MANAGER;
+        RoleEntity roleEntity = RoleEntity.builder().id(1L).roleName(role).build();
 
         when(userRepository.existsByEmail(email)).thenReturn(false);
         when(userRepository.existsByName(name)).thenReturn(false);
+        when(roleRepository.findByRoleName(role)).thenReturn(Optional.of(roleEntity));
         when(passwordEncoder.encode(password)).thenReturn("encodedPassword");
 
         User savedUser = User.builder()
@@ -70,7 +77,7 @@ class AuthenticationServiceTest {
                 .email(email)
                 .name(name)
                 .password("encodedPassword")
-                .role(role)
+                .role(roleEntity)
                 .build();
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
         when(jwtService.generateAccessToken(eq(10L), anyMap())).thenReturn("access_token");
@@ -84,18 +91,21 @@ class AuthenticationServiceTest {
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
-        assertEquals(Role.TEACHER, userCaptor.getValue().getRole());
+        assertNotNull(userCaptor.getValue().getRole());
+        assertEquals(Role.MANAGER, userCaptor.getValue().getRole().getRoleName());
     }
 
     @Test
-    @DisplayName("SignUp with default role defaults to STUDENT")
+    @DisplayName("SignUp with default role defaults to EMPLOYEE")
     void testSignUpWithDefaultRole() {
-        String email = "student@school.com";
+        String email = "employee@company.com";
         String password = "securePassword123";
-        String name = "Student Name";
+        String name = "Employee Name";
+        RoleEntity employeeRoleEntity = RoleEntity.builder().id(2L).roleName(Role.EMPLOYEE).build();
 
         when(userRepository.existsByEmail(email)).thenReturn(false);
         when(userRepository.existsByName(name)).thenReturn(false);
+        when(roleRepository.findByRoleName(Role.EMPLOYEE)).thenReturn(Optional.of(employeeRoleEntity));
         when(passwordEncoder.encode(password)).thenReturn("encodedPassword");
 
         User savedUser = User.builder()
@@ -103,7 +113,7 @@ class AuthenticationServiceTest {
                 .email(email)
                 .name(name)
                 .password("encodedPassword")
-                .role(Role.STUDENT)
+                .role(employeeRoleEntity)
                 .build();
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
         when(jwtService.generateAccessToken(eq(20L), anyMap())).thenReturn("access_token");
@@ -114,21 +124,23 @@ class AuthenticationServiceTest {
         assertNotNull(response);
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
-        assertEquals(Role.STUDENT, userCaptor.getValue().getRole());
+        assertNotNull(userCaptor.getValue().getRole());
+        assertEquals(Role.EMPLOYEE, userCaptor.getValue().getRole().getRoleName());
     }
 
     @Test
     @DisplayName("Login passes user role into JWT claims")
     void testLoginPassesRoleIntoClaims() {
-        String email = "admin@school.com";
+        String email = "admin@company.com";
         String password = "adminPassword123";
+        RoleEntity adminRoleEntity = RoleEntity.builder().id(1L).roleName(Role.ADMIN).build();
 
         User user = User.builder()
                 .id(1L)
                 .email(email)
                 .name("Admin")
                 .password("encodedPassword")
-                .role(Role.ADMIN)
+                .role(adminRoleEntity)
                 .build();
 
         when(userRepository.findByEmail(email)).thenReturn(Optional.of(user));

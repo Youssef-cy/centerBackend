@@ -1,5 +1,6 @@
 package com.abdullah.jwtImpl.dto.request;
 
+import com.abdullah.jwtImpl.entity.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -23,8 +24,8 @@ public class SignUpRequest {
 
     @NotNull(message = "Password is required")
     @NotBlank(message = "Password is required")
-    @Size(min = 6,max = 256, message = "Password should be at least 6 characters")
+    @Size(min = 6, max = 256, message = "Password should be at least 6 characters")
     private String password;
 
-    private com.abdullah.jwtImpl.entity.Role role;
+    private Role role;
 }

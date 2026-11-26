@@ -1,6 +1,7 @@
 package com.abdullah.jwtImpl.security;
 
 import com.abdullah.jwtImpl.entity.Role;
+import com.abdullah.jwtImpl.entity.RoleEntity;
 import com.abdullah.jwtImpl.entity.User;
 import com.abdullah.jwtImpl.repository.UserRepository;
 import com.abdullah.jwtImpl.service.JwtService;
@@ -72,9 +73,8 @@ public class RbacAuthorizationTest {
     private StringRedisTemplate stringRedisTemplate;
 
     private String adminToken;
-    private String teacherToken;
-    private String assistantToken;
-    private String studentToken;
+    private String managerToken;
+    private String employeeToken;
 
     @BeforeEach
     void setUp() {
@@ -83,36 +83,33 @@ public class RbacAuthorizationTest {
                 .apply(springSecurity())
                 .build();
 
-        User adminUser = User.builder().id(1L).name("admin").email("admin@test.com").password("pwd").role(Role.ADMIN).build();
-        User teacherUser = User.builder().id(2L).name("teacher").email("teacher@test.com").password("pwd").role(Role.TEACHER).build();
-        User assistantUser = User.builder().id(3L).name("assistant").email("assistant@test.com").password("pwd").role(Role.ASSISTANT).build();
-        User studentUser = User.builder().id(4L).name("student").email("student@test.com").password("pwd").role(Role.STUDENT).build();
+        RoleEntity adminRole = RoleEntity.builder().id(1L).roleName(Role.ADMIN).build();
+        RoleEntity managerRole = RoleEntity.builder().id(2L).roleName(Role.MANAGER).build();
+        RoleEntity employeeRole = RoleEntity.builder().id(3L).roleName(Role.EMPLOYEE).build();
+
+        User adminUser = User.builder().id(1L).name("admin").email("admin@test.com").password("pwd").role(adminRole).build();
+        User managerUser = User.builder().id(2L).name("manager").email("manager@test.com").password("pwd").role(managerRole).build();
+        User employeeUser = User.builder().id(3L).name("employee").email("employee@test.com").password("pwd").role(employeeRole).build();
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(adminUser));
-        when(userRepository.findById(2L)).thenReturn(Optional.of(teacherUser));
-        when(userRepository.findById(3L)).thenReturn(Optional.of(assistantUser));
-        when(userRepository.findById(4L)).thenReturn(Optional.of(studentUser));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(managerUser));
+        when(userRepository.findById(3L)).thenReturn(Optional.of(employeeUser));
 
         when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(adminUser));
-        when(userRepository.findByEmail("teacher@test.com")).thenReturn(Optional.of(teacherUser));
-        when(userRepository.findByEmail("assistant@test.com")).thenReturn(Optional.of(assistantUser));
-        when(userRepository.findByEmail("student@test.com")).thenReturn(Optional.of(studentUser));
+        when(userRepository.findByEmail("manager@test.com")).thenReturn(Optional.of(managerUser));
+        when(userRepository.findByEmail("employee@test.com")).thenReturn(Optional.of(employeeUser));
 
         Map<String, Object> adminClaims = new HashMap<>();
         adminClaims.put("role", Role.ADMIN.name());
         adminToken = jwtService.generateAccessToken(1L, adminClaims);
 
-        Map<String, Object> teacherClaims = new HashMap<>();
-        teacherClaims.put("role", Role.TEACHER.name());
-        teacherToken = jwtService.generateAccessToken(2L, teacherClaims);
+        Map<String, Object> managerClaims = new HashMap<>();
+        managerClaims.put("role", Role.MANAGER.name());
+        managerToken = jwtService.generateAccessToken(2L, managerClaims);
 
-        Map<String, Object> assistantClaims = new HashMap<>();
-        assistantClaims.put("role", Role.ASSISTANT.name());
-        assistantToken = jwtService.generateAccessToken(3L, assistantClaims);
-
-        Map<String, Object> studentClaims = new HashMap<>();
-        studentClaims.put("role", Role.STUDENT.name());
-        studentToken = jwtService.generateAccessToken(4L, studentClaims);
+        Map<String, Object> employeeClaims = new HashMap<>();
+        employeeClaims.put("role", Role.EMPLOYEE.name());
+        employeeToken = jwtService.generateAccessToken(3L, employeeClaims);
     }
 
     @Test
@@ -149,56 +146,47 @@ public class RbacAuthorizationTest {
     }
 
     @Test
-    @DisplayName("STUDENT role attempting Admin Dashboard returns 403 Forbidden")
-    void testStudentAccessingAdminDashboardReturns403() throws Exception {
+    @DisplayName("EMPLOYEE role attempting Admin Dashboard returns 403 Forbidden")
+    void testEmployeeAccessingAdminDashboardReturns403() throws Exception {
         mockMvc.perform(get("/api/v1/admin/dashboard")
-                        .header("Authorization", "Bearer " + studentToken))
+                        .header("Authorization", "Bearer " + employeeToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.errorCode").value("FORBIDDEN"));
     }
 
     @Test
-    @DisplayName("TEACHER role can access Teacher Dashboard (200 OK)")
-    void testTeacherCanAccessTeacherDashboard() throws Exception {
-        mockMvc.perform(get("/api/v1/teacher/dashboard")
-                        .header("Authorization", "Bearer " + teacherToken))
+    @DisplayName("MANAGER role can access Manager Dashboard (200 OK)")
+    void testManagerCanAccessManagerDashboard() throws Exception {
+        mockMvc.perform(get("/api/v1/manager/dashboard")
+                        .header("Authorization", "Bearer " + managerToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Teacher access granted"));
+                .andExpect(jsonPath("$.message").value("Manager access granted"));
     }
 
     @Test
-    @DisplayName("TEACHER role attempting Admin Dashboard returns 403 Forbidden")
-    void testTeacherAccessingAdminDashboardReturns403() throws Exception {
+    @DisplayName("MANAGER role attempting Admin Dashboard returns 403 Forbidden")
+    void testManagerAccessingAdminDashboardReturns403() throws Exception {
         mockMvc.perform(get("/api/v1/admin/dashboard")
-                        .header("Authorization", "Bearer " + teacherToken))
+                        .header("Authorization", "Bearer " + managerToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
     }
 
     @Test
-    @DisplayName("ASSISTANT role can access Assistant Dashboard (200 OK)")
-    void testAssistantCanAccessAssistantDashboard() throws Exception {
-        mockMvc.perform(get("/api/v1/assistant/dashboard")
-                        .header("Authorization", "Bearer " + assistantToken))
+    @DisplayName("EMPLOYEE role can access Employee Dashboard (200 OK)")
+    void testEmployeeCanAccessEmployeeDashboard() throws Exception {
+        mockMvc.perform(get("/api/v1/employee/dashboard")
+                        .header("Authorization", "Bearer " + employeeToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Assistant access granted"));
+                .andExpect(jsonPath("$.message").value("Employee access granted"));
     }
 
     @Test
-    @DisplayName("STUDENT role can access Student Dashboard (200 OK)")
-    void testStudentCanAccessStudentDashboard() throws Exception {
-        mockMvc.perform(get("/api/v1/student/dashboard")
-                        .header("Authorization", "Bearer " + studentToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Student access granted"));
-    }
-
-    @Test
-    @DisplayName("STUDENT role attempting Teacher Dashboard returns 403 Forbidden")
-    void testStudentAccessingTeacherDashboardReturns403() throws Exception {
-        mockMvc.perform(get("/api/v1/teacher/dashboard")
-                        .header("Authorization", "Bearer " + studentToken))
+    @DisplayName("EMPLOYEE role attempting Manager Dashboard returns 403 Forbidden")
+    void testEmployeeAccessingManagerDashboardReturns403() throws Exception {
+        mockMvc.perform(get("/api/v1/manager/dashboard")
+                        .header("Authorization", "Bearer " + employeeToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
     }
@@ -207,7 +195,7 @@ public class RbacAuthorizationTest {
     @DisplayName("@PreAuthorize: Any authenticated user can access /api/v1/demo/authenticated")
     void testAnyAuthenticatedUserCanAccessAuthenticatedDemo() throws Exception {
         mockMvc.perform(get("/api/v1/demo/authenticated")
-                        .header("Authorization", "Bearer " + studentToken))
+                        .header("Authorization", "Bearer " + employeeToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(200));
     }
@@ -216,7 +204,7 @@ public class RbacAuthorizationTest {
     @DisplayName("@PreAuthorize: Admin Only method blocks non-admin with 403 Forbidden")
     void testPreAuthorizeAdminOnlyBlocksNonAdmin() throws Exception {
         mockMvc.perform(get("/api/v1/demo/admin-only")
-                        .header("Authorization", "Bearer " + studentToken))
+                        .header("Authorization", "Bearer " + employeeToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
@@ -226,15 +214,15 @@ public class RbacAuthorizationTest {
     }
 
     @Test
-    @DisplayName("@PreAuthorize: Teacher Only method blocks non-teacher with 403 Forbidden")
-    void testPreAuthorizeTeacherOnlyBlocksNonTeacher() throws Exception {
-        mockMvc.perform(get("/api/v1/demo/teacher-only")
-                        .header("Authorization", "Bearer " + assistantToken))
+    @DisplayName("@PreAuthorize: Manager Only method blocks non-manager with 403 Forbidden")
+    void testPreAuthorizeManagerOnlyBlocksNonManager() throws Exception {
+        mockMvc.perform(get("/api/v1/demo/manager-only")
+                        .header("Authorization", "Bearer " + employeeToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
-        mockMvc.perform(get("/api/v1/demo/teacher-only")
-                        .header("Authorization", "Bearer " + teacherToken))
+        mockMvc.perform(get("/api/v1/demo/manager-only")
+                        .header("Authorization", "Bearer " + managerToken))
                 .andExpect(status().isOk());
     }
 }

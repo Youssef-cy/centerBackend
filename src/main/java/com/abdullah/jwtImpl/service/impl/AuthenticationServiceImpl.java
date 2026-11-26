@@ -3,8 +3,10 @@ package com.abdullah.jwtImpl.service.impl;
 import com.abdullah.jwtImpl.config.CachingConfig;
 import com.abdullah.jwtImpl.dto.response.TokenResponse;
 import com.abdullah.jwtImpl.entity.Role;
+import com.abdullah.jwtImpl.entity.RoleEntity;
 import com.abdullah.jwtImpl.entity.User;
 import com.abdullah.jwtImpl.exception.*;
+import com.abdullah.jwtImpl.repository.RoleRepository;
 import com.abdullah.jwtImpl.repository.UserRepository;
 import com.abdullah.jwtImpl.security.CustomUserDetails;
 import com.abdullah.jwtImpl.service.AuthenticationService;
@@ -34,6 +36,7 @@ import java.util.Map;
 @Slf4j
 public class AuthenticationServiceImpl implements AuthenticationService {
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final CacheManager cacheManager;
@@ -46,7 +49,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     private Map<String, Object> createUserClaims(User user) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("role", user.getRole() != null ? user.getRole().name() : Role.STUDENT.name());
+        String roleStr = (user.getRole() != null && user.getRole().getRoleName() != null)
+                ? user.getRole().getRoleName().name()
+                : Role.EMPLOYEE.name();
+        claims.put("role", roleStr);
         claims.put("email", user.getEmail());
         claims.put("name", user.getName());
         return claims;
@@ -69,11 +75,18 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public TokenResponse signUp(String email, String password, String name) {
-        return signUp(email, password, name, Role.STUDENT);
+        return signUp(email, password, name, Role.EMPLOYEE);
     }
 
     @Override
     public TokenResponse signUp(String email, String password, String name, Role role) {
+        RoleEntity roleEntity = roleRepository.findByRoleName(role)
+                .orElseGet(() -> roleRepository.save(RoleEntity.builder().roleName(role).build()));
+        return signUp(email, password, name, roleEntity);
+    }
+
+    @Override
+    public TokenResponse signUp(String email, String password, String name, RoleEntity role) {
 
         if (userRepository.existsByEmail(email)) {
             throw new UserAlreadyExistsException("User with email " + email + " already exists");
@@ -83,11 +96,20 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             throw new UserAlreadyExistsException("User with username " + name + " already exists");
         }
 
+        RoleEntity roleEntity = role;
+        if (roleEntity == null) {
+            roleEntity = roleRepository.findByRoleName(Role.EMPLOYEE)
+                    .orElseGet(() -> roleRepository.save(RoleEntity.builder().roleName(Role.EMPLOYEE).build()));
+        } else if (roleEntity.getId() == null && roleEntity.getRoleName() != null) {
+            RoleEntity existing = roleRepository.findByRoleName(roleEntity.getRoleName()).orElse(null);
+            roleEntity = existing != null ? existing : roleRepository.save(roleEntity);
+        }
+
         User user = User.builder()
                 .name(name)
                 .email(email)
                 .password(passwordEncoder.encode(password))
-                .role(role != null ? role : Role.STUDENT)
+                .role(roleEntity)
                 .build();
         User savedUser = userRepository.save(user);
 

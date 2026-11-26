@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -43,10 +44,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     Collection<? extends GrantedAuthority> authorities;
                     if (role != null && !role.isBlank()) {
                         String cleanRole = role.startsWith("ROLE_") ? role.substring(5) : role;
-                        authorities = List.of(
-                                new SimpleGrantedAuthority("ROLE_" + cleanRole),
-                                new SimpleGrantedAuthority(cleanRole)
-                        );
+                        List<GrantedAuthority> authList = new ArrayList<>();
+                        authList.add(new SimpleGrantedAuthority("ROLE_" + cleanRole));
+                        authList.add(new SimpleGrantedAuthority(cleanRole));
+
+                        if ("MANGER".equalsIgnoreCase(cleanRole)) {
+                            authList.add(new SimpleGrantedAuthority("ROLE_MANAGER"));
+                            authList.add(new SimpleGrantedAuthority("MANAGER"));
+                        } else if ("MANAGER".equalsIgnoreCase(cleanRole)) {
+                            authList.add(new SimpleGrantedAuthority("ROLE_MANGER"));
+                            authList.add(new SimpleGrantedAuthority("MANGER"));
+                        }
+                        authorities = authList;
                     } else {
                         authorities = userDetails.getAuthorities();
                     }
